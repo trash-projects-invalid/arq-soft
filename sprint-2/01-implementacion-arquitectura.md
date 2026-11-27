@@ -4,23 +4,23 @@
 
 El estilo documentado en el Sprint 1 ([estilo arquitectónico](../sprint-1/02-arquitectura-software/01-estilo-arquitectonico.md)) está implementado en `lt-edu-api`: **un solo binario Go** (`cmd/server`) que arranca todos los módulos, con una sola base PostgreSQL y un solo despliegue.
 
-| Decisión (Sprint 1)                 | Dónde se ve en el código                                                                                 |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| ADR-001 Monolito modular            | `cmd/server/main.go` construye todos los servicios y los expone en dos puertos (HTTP 5050 y gRPC 5051).  |
-| ADR-003 Next.js como BFF            | `lt-edu-app/features/*/actions` llaman a la API desde el servidor; el navegador nunca ve el token.       |
-| ADR-004 gRPC con Protobuf           | `proto/ltedu/<módulo>/v1/*.proto` → `internal/adapter/inbound/grpc/gen` (Go) y `lt-edu-app/lib/api/grpc/gen` (TS). |
-| ADR-005 `institution_id` en todo    | 71 de 125 tablas de negocio tienen `institution_id`; 61 índices empiezan por esa columna.               |
-| ADR-006 Configuración por tipo      | `internal/core/service/academic_profiles.go`: un perfil por tipo (vocabulario, periodos, escala).       |
-| **ADR-009 (nuevo) API REST**        | `rest/http.yaml` + `internal/adapter/inbound/rest`: pasarela REST generada desde los contratos gRPC.   |
+| Decisión (Sprint 1)              | Dónde se ve en el código                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| ADR-001 Monolito modular         | `cmd/server/main.go` construye todos los servicios y los expone en dos puertos (HTTP 5050 y gRPC 5051).            |
+| ADR-003 Next.js como BFF         | `lt-edu-app/features/*/actions` llaman a la API desde el servidor; el navegador nunca ve el token.                 |
+| ADR-004 gRPC con Protobuf        | `proto/ltedu/<módulo>/v1/*.proto` → `internal/adapter/inbound/grpc/gen` (Go) y `lt-edu-app/lib/api/grpc/gen` (TS). |
+| ADR-005 `institution_id` en todo | 71 de 125 tablas de negocio tienen `institution_id`; 61 índices empiezan por esa columna.                          |
+| ADR-006 Configuración por tipo   | `internal/core/service/academic_profiles.go`: un perfil por tipo (vocabulario, periodos, escala).                  |
+| **ADR-009 (nuevo) API REST**     | `rest/http.yaml` + `internal/adapter/inbound/rest`: pasarela REST generada desde los contratos gRPC.               |
 
 ### ADR-009 · API REST generada desde los contratos gRPC
 
 | Campo         | Contenido                                                                                                                                                         |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contexto      | El Sprint 2 exige endpoints REST documentados con OpenAPI. El negocio ya está expuesto por gRPC y no se quiere duplicar lógica.                                 |
-| Decisión      | Mapear cada RPC a un verbo y una ruta HTTP en `rest/http.yaml` y generar con **grpc-gateway** la pasarela REST y el documento **OpenAPI**.                       |
+| Contexto      | El Sprint 2 exige endpoints REST documentados con OpenAPI. El negocio ya está expuesto por gRPC y no se quiere duplicar lógica.                                   |
+| Decisión      | Mapear cada RPC a un verbo y una ruta HTTP en `rest/http.yaml` y generar con **grpc-gateway** la pasarela REST y el documento **OpenAPI**.                        |
 | Cómo funciona | Cada petición REST se convierte en una llamada gRPC a la propia API por el _loopback_, así REST y gRPC pasan por los mismos interceptores y servicios del núcleo. |
-| Consecuencias | Cero lógica duplicada; los contratos `.proto` siguen siendo la fuente única. Costo: un salto local extra por petición (medido en EQ-03).                         |
+| Consecuencias | Cero lógica duplicada; los contratos `.proto` siguen siendo la fuente única. Costo: un salto local extra por petición (medido en EQ-03).                          |
 
 ## 2. Enfoque: arquitectura hexagonal
 
@@ -63,11 +63,11 @@ flowchart LR
 
 ### Cambios de código del Sprint 2
 
-| Archivo                                              | Cambio                                                                        |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `rest/http.yaml`, `rest/openapi.yaml`                | Reglas REST de 33 operaciones y opciones del documento OpenAPI                |
-| `buf.gen.rest.yaml`, `Makefile` (`make rest`)        | Generación de la pasarela y del OpenAPI                                       |
-| `internal/adapter/inbound/rest/`                     | Adaptador REST, manejador de errores, Swagger UI                              |
-| `internal/adapter/inbound/http/router.go`            | Monta `/api/v1/institutions/*`, `/api/docs` y `/api/docs/openapi.json`        |
-| `cmd/server/main.go`                                 | Crea la pasarela y agrega **apagado ordenado** con SIGTERM                    |
-| `tests/api/`, `tests/load/`, `.github/workflows/ci.yml` | Pruebas Jest, pruebas k6 y CI                                              |
+| Archivo                                                 | Cambio                                                                 |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `rest/http.yaml`, `rest/openapi.yaml`                   | Reglas REST de 33 operaciones y opciones del documento OpenAPI         |
+| `buf.gen.rest.yaml`, `Makefile` (`make rest`)           | Generación de la pasarela y del OpenAPI                                |
+| `internal/adapter/inbound/rest/`                        | Adaptador REST, manejador de errores, Swagger UI                       |
+| `internal/adapter/inbound/http/router.go`               | Monta `/api/v1/institutions/*`, `/api/docs` y `/api/docs/openapi.json` |
+| `cmd/server/main.go`                                    | Crea la pasarela y agrega **apagado ordenado** con SIGTERM             |
+| `tests/api/`, `tests/load/`, `.github/workflows/ci.yml` | Pruebas Jest, pruebas k6 y CI                                          |
