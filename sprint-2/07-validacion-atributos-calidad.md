@@ -4,9 +4,9 @@ Escenarios del Sprint 1: [08-escenarios-atributos-calidad.md](../sprint-1/01-ana
 
 | Escenario | Atributo       | Herramienta                       | Meta                                     | Resultado                                         | Estado       |
 | --------- | -------------- | --------------------------------- | ---------------------------------------- | ------------------------------------------------- | ------------ |
-| EQ-01     | Seguridad      | Jest (`02-aislamiento`)           | 100 % de accesos cruzados rechazados     | 100 % rechazados; 0 cruces en 500 peticiones concurrentes | **Cumple** (tras corregir un defecto) |
-| EQ-02     | Adaptabilidad  | Jest (`03-adaptabilidad`)         | 0 cambios de código por tipo de institución | EBR y EBA con vocabulario, periodos y escala propios; permisos por rol | **Cumple** |
-| EQ-03     | Rendimiento    | k6, rampa hasta 2 000 VUs         | p95 ≤ 500 ms y < 1 % de errores          | 0 % de errores; p95 ≤ 500 ms hasta **300 VUs**; con 2 000 VUs, p95 = 27 s | **No cumple a 2 000 VUs** en el entorno local |
+| EQ-01     | Seguridad      | Jest (`02-aislamiento`)           | 100 % de accesos cruzados rechazados     | 100 % rechazados (también carnets de otra institución); 0 cruces en 500 peticiones concurrentes; el intento queda en el registro con `user_id` | **Cumple** (tras corregir un defecto) |
+| EQ-02     | Adaptabilidad  | Jest (`03-adaptabilidad`, `08-modulos`) | 0 cambios de código por tipo de institución | EBR, EBA e instituto con vocabulario, periodos y escala propios; dirección apaga pagos y la API lo rechaza en la petición siguiente | **Cumple** |
+| EQ-03     | Rendimiento    | k6, rampa hasta 2 000 VUs         | p95 ≤ 500 ms y < 1 % de errores          | 0 % de errores; p95 ≤ 500 ms hasta **500 VUs** (antes 300); con 2 000 VUs, p95 = 9,7 s (antes 56 s) | **No cumple a 2 000 VUs** en el entorno local |
 | EQ-04     | Disponibilidad | k6 + `docker stop` de LiveKit     | 0 errores en módulos críticos            | 0 errores en 8 680 peticiones; la API no se reinició | **Cumple** |
 
 Entorno de todas las pruebas: una laptop (10 núcleos) con la API nativa y PostgreSQL 18 y Redis 8 en Docker Desktop (máquina virtual de **2 vCPU**, 8 GB). k6 corre en Docker (`grafana/k6`) en la misma máquina. Los resultados crudos están en `lt-edu-api/tests/load/results/`.
@@ -53,8 +53,21 @@ El defecto solo existió en el código nuevo del Sprint 2 y nunca llegó a produ
 | Docente crea periodo / registra estudiante        | 403 `academic_read_only` / `people_read_only`                 |
 | Tesorería abre notas                              | 403 `grades_forbidden`                                        |
 | Docente abre notas                                | Solo sus cursos (`own_only`)                                  |
+| Instituto                                         | Tipo `institute`, periodos `semester`, escala `vigesimal`     |
 
-El mismo código y el mismo despliegue atienden a los dos tipos: la diferencia sale del perfil del tipo (`academic_profiles.go`) y del rol.
+**Alta o baja de un módulo sin programar** (el estímulo del escenario del Sprint 1: "desactiva el módulo de pensiones"):
+
+| Paso                                                     | Resultado                                         |
+| -------------------------------------------------------- | ------------------------------------------------- |
+| Tesorería consulta sus planes de pago                    | 200                                               |
+| Dirección apaga **Pensiones y pagos** (`PUT /modules/payments`) | 200                                        |
+| Tesorería consulta otra vez (siguiente petición)         | **403 `module_disabled`**; `/management` lo lista |
+| Notas en EBR y pagos en el instituto                     | Siguen en 200: solo cambia esa institución         |
+| Dirección lo vuelve a encender                           | Tesorería vuelve a 200                            |
+| Auditoría                                                | "Desactivó / Activó el módulo Pensiones y pagos"  |
+| Docente intenta apagarlo                                 | 403 `modules_read_only`                           |
+
+**Medida: 0 cambios de código y 0 despliegues**; el cambio rige desde la petición siguiente y el panel quita el módulo del menú de todos los roles. Lo mismo vale para el aula virtual, los simulacros, el cumplimiento DRE y APAFA.
 
 ---
 
@@ -81,26 +94,28 @@ Rampa: 200 → 500 → 1 000 → 2 000 VUs y 2 min sostenidos en 2 000 (7,5 min 
 | 1 · Primera versión                         | 2 000    | 38 091     | 83    | 1,75 %  | 56,2 s    | ❌        |
 | 2 · Filtro por docente en SQL + pool de 30  | 2 000    | 72 799     | 161   | **0 %** | 25,5 s    | ❌ p95    |
 | 3 · + memo de sesión por petición           | 2 000    | 74 409     | 165   | **0 %** | 27,3 s    | ❌ p95    |
+| 4 · + consulta agregada de tutoría (final)  | 2 000    | 100 321    | **222** | **0 %** | **9,7 s** | ❌ p95    |
+| Capacidad con el código final               | **500**  | 33 595     | 148   | 0 %     | **268 ms** | ✅       |
 | Capacidad                                   | **300**  | 20 560     | 91    | 0 %     | **112 ms** | ✅       |
 | Capacidad                                   | 500      | 29 004     | 128   | 0 %     | 2,1 s     | ❌ p95    |
 
 ```mermaid
 xychart-beta
-    title "p95 (ms) según el pico de usuarios virtuales (código final)"
-    x-axis ["300 VUs", "500 VUs", "2000 VUs"]
+    title "p95 (ms) según el pico de usuarios virtuales"
+    x-axis ["300 (inicial)", "500 (inicial)", "500 (final)", "2000 (final)"]
     y-axis "p95 (ms)" 0 --> 28000
-    bar [112, 2082, 27338]
+    bar [112, 2082, 268, 9666]
 ```
 
 ### Lectura
 
 - **Errores:** las correcciones los bajaron de 1,75 % a **0 %** incluso con 2 000 VUs. El sistema se vuelve lento, pero no falla.
-- **Rendimiento:** pasó de 83 a 165 req/s, el doble.
-- **Capacidad en este entorno:** cumple la meta de p95 ≤ 500 ms hasta **300 VUs** y se satura entre 300 y 500 VUs, en unas 130 a 165 req/s.
+- **Rendimiento:** pasó de 83 a 222 req/s (×2,7) y el p95 a 2 000 VUs bajó de 56,2 s a 9,7 s.
+- **Capacidad en este entorno:** con el código final cumple la meta con **500 VUs** (p95 268 ms, 0 % de errores). Antes de las correcciones se saturaba entre 300 y 500 VUs.
 - **Cuello de botella:** CPU de PostgreSQL. La máquina virtual de Docker tiene 2 vCPU; PostgreSQL usó ~140 %, la API ~45 % y Redis 0,1 %. La mayor parte de las consultas viene del N+1 del avance de tutoría ([04 · hallazgo 4](04-base-de-datos-y-cache.md#hallazgo-4--n1-en-el-avance-de-tutoría-pendiente)).
 - **Conclusión:** con la infraestructura de prueba actual, **EQ-03 no se cumple con 2 000 VUs**. Para cumplirlo:
-  1. Reemplazar el N+1 de tutoría por una consulta agregada; reduce cerca de dos tercios de las consultas de la mezcla.
-  2. Repetir la prueba con PostgreSQL en un servidor dedicado (4 vCPU o más), no en la máquina virtual de Docker de una laptop.
+  1. ~~Reemplazar el N+1 de tutoría por una consulta agregada~~ (hecho: registro de notas de 48 a 14 consultas).
+  2. Repetir la prueba con PostgreSQL en un servidor dedicado (4 vCPU o más), no en la máquina virtual de Docker de una laptop. Con 2 vCPU el techo medido es ~220 req/s, y 2 000 VUs piden ~1 000 req/s.
   3. Para el despliegue (Sprint 3), medir con la API en 2 réplicas detrás del proxy de Dokploy.
 
 ---

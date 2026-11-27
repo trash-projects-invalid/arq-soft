@@ -127,3 +127,67 @@ Cada especificación sigue el mismo formato: historia y requisitos de origen (Sp
 | CA5 | el curso de otro docente | el docente intenta abrir su hoja | **403** o **404**                                   | `07-notas` |
 
 **Tareas técnicas:** [x] reglas REST de notas y cierre · [x] `ErrTermClosed` en `AssessmentService` · [x] restaurar la nota original al terminar la prueba.
+
+---
+
+## SDD-07 · Módulos opcionales por institución
+
+| Campo     | Contenido                                                                                                        |
+| --------- | ---------------------------------------------------------------------------------------------------------------- |
+| Origen    | HU01 · RF01, RF02, RF04 · AC02 / EQ-02                                                                           |
+| Endpoints | `GET /modules` · `PUT /modules/{key}` · `GET /management` · bloqueo en los servicios de cada módulo opcional    |
+| Regla     | Un módulo apagado desaparece del menú de todos los roles y la API rechaza sus llamadas desde la petición siguiente, sin desplegar. |
+
+| #   | Dado                         | Cuando                                   | Entonces                                                        | Prueba       |
+| --- | ---------------------------- | ---------------------------------------- | --------------------------------------------------------------- | ------------ |
+| CA1 | cualquier rol                | lista los módulos                        | ve pagos, aula virtual, simulacros, cumplimiento y APAFA; `can_manage` solo para dirección | `08-modulos` |
+| CA2 | un docente                   | intenta apagar un módulo                 | **403** `modules_read_only`                                     | `08-modulos` |
+| CA3 | dirección                    | apaga un módulo que no existe            | **400** `module_unknown`                                        | `08-modulos` |
+| CA4 | dirección apagó pagos        | tesorería consulta sus planes            | **403** `module_disabled` y `/management` lo lista              | `08-modulos` |
+| CA5 | pagos apagado en `demo-ebr`  | se usan notas en EBR y pagos en el instituto | ambos siguen respondiendo **200**                           | `08-modulos` |
+| CA6 | dirección vuelve a encenderlo | tesorería consulta                      | **200** de nuevo                                                | `08-modulos` |
+| CA7 | cada cambio                  | se consulta la auditoría                 | aparece "Desactivó/Activó el módulo Pensiones y pagos"          | `08-modulos` |
+
+**Tareas técnicas**
+
+- [x] Migración `0037_institution_modules` (`iam.disabled_modules`).
+- [x] `InstitutionService.Modules`, `SetModule` y `ModuleAllowed` (`core/service/institution_modules.go`).
+- [x] Interceptor gRPC `moduleInterceptor`, que mapea cada servicio a su módulo.
+- [x] `GetManagement` devuelve `disabled_modules`; el panel los quita del menú (`canAccess`) y muestra los interruptores en Configuración › Institución.
+- [x] Solo los módulos cuyo servicio no usa otro módulo son opcionales. Clases en vivo, tutoría virtual y permanencia comparten servicio con tutoría, psicología y aula, así que no se pueden apagar solos.
+
+---
+
+## SDD-08 · Matrícula y retiro
+
+| Campo     | Contenido                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------- |
+| Origen    | HU04 · RF06 · regla de negocio 4 ("nada académico se borra")                                |
+| Endpoints | `GET/POST /enrollments` · `POST /enrollments/{id}/end` · `DELETE /enrollments/{id}`         |
+
+| #   | Dado                              | Cuando                               | Entonces                                     | Prueba          |
+| --- | --------------------------------- | ------------------------------------ | -------------------------------------------- | --------------- |
+| CA1 | un estudiante y una sección con vacantes | secretaría lo matricula        | **200**, matrícula `active` en esa sección   | `09-matricula`  |
+| CA2 | un estudiante ya matriculado      | se le matricula otra vez en el periodo | **409** `already_enrolled`                 | `09-matricula`  |
+| CA3 | un estudiante con matrícula       | se intenta eliminarlo                | **409** `student_enrolled`                   | `09-matricula`  |
+| CA4 | una matrícula activa              | se registra el retiro                | queda `withdrawn`                            | `09-matricula`  |
+| CA5 | una matrícula retirada            | se reactiva                          | vuelve a `active`                            | `09-matricula`  |
+| CA6 | un docente                        | intenta matricular                   | **403**                                      | `09-matricula`  |
+
+---
+
+## SDD-09 · Estados del periodo y cierre de sección
+
+| Campo     | Contenido                                                                               |
+| --------- | --------------------------------------------------------------------------------------- |
+| Origen    | HU07 · RF05, RF09                                                                       |
+| Endpoints | `PATCH /periods/{id}/status` · `GET /periods/{id}/closing` · `POST /sections/{id}/closing/confirm` |
+
+| #   | Dado                                  | Cuando                                   | Entonces                               | Prueba      |
+| --- | ------------------------------------- | ---------------------------------------- | -------------------------------------- | ----------- |
+| CA1 | ya hay un periodo en curso            | se activa otro                           | **409** `active_period_taken`          | `10-cierre` |
+| CA2 | un periodo                            | se pide un estado que no existe          | **400** `invalid_status`               | `10-cierre` |
+| CA3 | el periodo en curso                   | dirección abre el resumen de cierre      | lista sus secciones y `last_term_closed: false` | `10-cierre` |
+| CA4 | el último bimestre sigue abierto      | dirección confirma la situación final    | **409** `last_term_open`               | `10-cierre` |
+
+**Criterios agregados a especificaciones anteriores:** SDD-01 · el carnet de otra institución no registra asistencia (404 `card_unknown`), y el intento queda en el registro con `user_id`. SDD-02 · el instituto usa semestres y escala vigesimal. SDD-05 · el QR de un carnet válido registra la asistencia.

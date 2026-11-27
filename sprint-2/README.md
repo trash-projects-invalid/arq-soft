@@ -8,7 +8,7 @@ En este sprint la arquitectura del [Sprint 1](../sprint-1/) se lleva a código y
 | -- | --------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------- |
 | 1  | Implementar el estilo arquitectónico                      | [01 · Implementación de la arquitectura](01-implementacion-arquitectura.md) | `lt-edu-api/cmd/server/main.go`                           |
 | 2  | Aplicar el enfoque arquitectónico (hexagonal)             | [01 · Implementación de la arquitectura](01-implementacion-arquitectura.md#2-enfoque-arquitectura-hexagonal) | `internal/core`, `internal/adapter`  |
-| 3  | Especificaciones SDD con criterios de aceptación y tareas | [02 · Especificaciones SDD](02-especificaciones-sdd.md)                   | 6 especificaciones, 32 criterios                          |
+| 3  | Especificaciones SDD con criterios de aceptación y tareas | [02 · Especificaciones SDD](02-especificaciones-sdd.md)                   | 9 especificaciones, 49 criterios                          |
 | 4  | Endpoints REST con OpenAPI/Swagger                        | [03 · API REST y OpenAPI](03-api-rest-openapi.md)                         | `rest/http.yaml`, `/api/docs`                             |
 | 5  | Base de datos y estrategia de caché                       | [04 · Base de datos y caché](04-base-de-datos-y-cache.md)                 | `migrations/`, `adapter/outbound/postgres`                |
 | 6  | SOLID y patrones de diseño                                | [05 · SOLID y patrones](05-solid-y-patrones.md)                           | `core/port`, `academic_profiles.go`, interceptores        |
@@ -30,7 +30,7 @@ En este sprint la arquitectura del [Sprint 1](../sprint-1/) se lleva a código y
 ```sh
 cd lt-edu-api
 make up && make dev                                # base, datos de demostración y API
-cd tests/api && pnpm install && ./run-with-coverage.sh   # 36 pruebas Jest + cobertura
+cd tests/api && pnpm install && ./run-with-coverage.sh   # 57 pruebas Jest + cobertura
 cd ../load && ./run.sh eq03-rendimiento.js         # EQ-03: rampa hasta 2 000 VUs (k6 en Docker)
 ./eq04-disponibilidad.sh                           # EQ-04: se detiene LiveKit con carga
 ```

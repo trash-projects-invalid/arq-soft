@@ -33,7 +33,7 @@ Cada servicio resolvía la sesión con `AuthService.Me`, que hace 5 consultas (s
 
 **Corrección:** `AuthService.Principal` (sesión, usuario y roles) con un **memo por petición** (`core/service/request_memo.go`) que abre el interceptor gRPC. Ver la estrategia de caché más abajo.
 
-### Hallazgo 4 · N+1 en el avance de tutoría (pendiente)
+### Hallazgo 4 · N+1 en el avance de tutoría
 
 En el registro de notas, `tutorProgress` hace **5 consultas por cada sección** que el usuario tutora (7 secciones para el docente de la demo, todas para el director). Con eso, la petición del docente sigue en **48 consultas** y representa cerca de dos tercios de las consultas de toda la mezcla de EQ-03.
 
@@ -45,7 +45,13 @@ En el registro de notas, `tutorProgress` hace **5 consultas por cada sección** 
 | `GET /attendance/overview`           |         9 |
 | `GET /gradebook` (docente tutor)     |        48 |
 
-**Siguiente paso:** reemplazar el ciclo por una sola consulta agregada por sección (alumnos, competencias transversales y notas llenas) con `GROUP BY section_id`. Juntar las consultas en un `pgx.Batch` no basta, porque ahorra viajes de red y el límite es la CPU.
+**Corrección:** `AssessmentRepository.TutorProgress` cuenta en **una sola consulta** (CTE con alumnos matriculados, competencias transversales, notas llenas y conducta) lo que antes eran 5 consultas por sección, con los mismos filtros. Se comparó la respuesta antes y después en **46 casos** (4 tipos de institución, todos los roles y todos los bimestres): **0 diferencias**.
+
+| `GET /gradebook`          | Antes            | Después          |
+| ------------------------- | ---------------- | ---------------- |
+| Docente tutor (consultas) | 48               | **14**           |
+| Docente tutor (tiempo)    | ~44 ms           | **~18 ms**       |
+| Director (tiempo)         | ~180 ms          | **~88 ms**       |
 
 ## 3. Efecto de las correcciones (EQ-03, rampa hasta 2 000 VUs)
 
@@ -54,8 +60,9 @@ En el registro de notas, `tutorProgress` hace **5 consultas por cada sección** 
 | Antes                                   |     38 091 |    83 req/s |  1,75 % |    56,2 s | 60,0 s (tiempo límite) |
 | Paso 1: filtro por docente + pool de 30 |     72 799 |   161 req/s | **0 %** |    25,5 s |                 26,5 s |
 | Paso 2: + memo de sesión por petición   |     74 409 |   165 req/s | **0 %** |    27,3 s |                 31,4 s |
+| Paso 3: + consulta agregada de tutoría  |    100 321 |   222 req/s | **0 %** |     9,7 s |                 11,0 s |
 
-Las dos primeras correcciones **duplicaron el rendimiento y eliminaron los errores**. El memo casi no movió el techo: el costo dominante es el N+1 del hallazgo 4, no la autenticación. Detalle y capacidad medida en [07 · Validación](07-validacion-atributos-calidad.md#eq-03).
+Las dos primeras correcciones **duplicaron el rendimiento y eliminaron los errores**. El memo casi no movió el techo; la consulta agregada de tutoría sí: **×2,7 de rendimiento y p95 de 56 s a 9,7 s** respecto de la primera corrida. Ningún endpoint queda con consultas evitables, y el límite que queda es la CPU de PostgreSQL (2 vCPU). Detalle y capacidad medida en [07 · Validación](07-validacion-atributos-calidad.md#eq-03).
 
 ## 4. Estrategia de caché
 
