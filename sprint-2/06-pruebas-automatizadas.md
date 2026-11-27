@@ -52,7 +52,7 @@ La suite Jest prueba una API escrita en Go, así que la cobertura de Jest sobre 
 | Reporte                                                                                          | Archivo                                |  Resultado |
 | ------------------------------------------------------------------------------------------------ | -------------------------------------- | ---------: |
 | Cliente de pruebas (Jest, líneas)                                                                | `tests/api/coverage/jest/lcov-report/` |     95,2 % |
-| **Módulos con endpoints REST** (servicios, servidores gRPC, repositorios y pasarela del alcance) | `tests/api/coverage/go/scope.txt`      | **22,0 %** |
+| **Módulos con endpoints REST** (servicios, servidores gRPC, repositorios y pasarela del alcance) | `tests/api/coverage/go/scope.txt`      | **22,1 %** |
 | Pasarela REST (`inbound/rest`)                                                                   | `tests/api/coverage/go/index.html`     |     86,8 % |
 | Traducción de errores (`inbound/grpc/errors.go`)                                                 |                                        |     87,5 % |
 | Resolución de institución (`core/service/scope.go`)                                              |                                        |     57,1 % |
