@@ -76,7 +76,7 @@ flowchart TB
 | `lt-edu-api`      | Go (gRPC + Fiber)           | Reglas de negocio, multi-institución, autenticación, generación de PDF.                    |
 | Contratos         | Protobuf (`proto/ltedu`)    | Fuente única de los mensajes y servicios; se genera código Go y TypeScript con `buf`.      |
 | PostgreSQL        | PostgreSQL 18               | Datos transaccionales; migraciones versionadas en `migrations/`.                           |
-| Redis             | Redis 8                     | Sesiones, caché y límites de peticiones.                                                   |
+| Redis             | Redis 8                     | Eventos en vivo (Redis Streams) hacia las páginas abiertas.                                |
 | Almacenamiento    | MinIO (S3)                  | PDF generados y adjuntos.                                                                  |
 | LiveKit           | LiveKit Server              | Salas de video de las clases en vivo; la API emite el token de acceso.                     |
 
@@ -100,7 +100,7 @@ flowchart TB
 | # | Regla                                                                                         | Motivo                                   |
 | - | --------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | 1 | Solo `lt-edu-app` tiene dominio público; la API vive en la red interna de Docker.            | Un único punto expuesto                  |
-| 2 | El `institution_id` sale siempre de la sesión, nunca de un campo enviado por el cliente.     | Aislamiento entre instituciones (AC01)  |
+| 2 | La institución sale siempre de la sesión: el slug de la URL solo elige entre las del usuario. | Aislamiento entre instituciones (AC01)  |
 | 3 | Toda consulta de un repositorio filtra por `institution_id`.                                 | Aislamiento entre instituciones (AC01)  |
 | 4 | Un módulo usa a otro solo a través de su servicio, nunca leyendo sus tablas directamente.    | Módulos separables a futuro             |
 | 5 | Ningún código pregunta por el nombre de la institución; pregunta por su tipo y módulos activos. | Adaptabilidad (AC02)                   |

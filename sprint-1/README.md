@@ -13,7 +13,7 @@ Plataforma **SaaS de gestión educativa multi-institución** para colegios (EBR)
 | Frontend          | Next.js 16 (App Router) · React 19 · Tailwind 4 · _features_ |
 | Backend           | Go (Fiber + gRPC) · **monolito modular hexagonal**           |
 | Base de datos     | PostgreSQL 18 (`institution_id` en todas las tablas)         |
-| Caché y sesiones  | Redis 8                                                      |
+| Eventos en vivo   | Redis 8 (Redis Streams)                                      |
 | Archivos          | Almacenamiento de objetos compatible con S3 (MinIO)          |
 | Clases en vivo    | LiveKit (WebRTC)                                             |
 | Despliegue        | Docker + Dokploy                                             |
