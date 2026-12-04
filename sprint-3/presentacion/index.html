@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>ListerCore Edu · Sprint 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=block" rel="stylesheet">
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  :root {
+    --bg: #F4F1EA;
+    --ink: #1F1D1A;
+    --ink-2: #4A4640;
+    --muted: #6B665E;
+    --line: #E3DDD2;
+    --card: #FFFFFF;
+    --orange: #F2801F;
+    --orange-2: #F6A23A;
+    --rust: #B4531A;
+    --soft: #FDE9D6;
+    --sans: "Schibsted Grotesk", "Inter", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "JetBrainsMono Nerd Font", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #888; }
+  body { font-family: var(--sans); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide {
+    width: 1920px; height: 1080px; position: relative; overflow: hidden;
+    background: var(--bg); page-break-after: always; break-after: page;
+  }
+  @media screen { .slide { margin: 0 auto 24px; } }
+  .slide.content::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 12px; background: var(--orange); z-index: 2; }
+  .wm { position: absolute; pointer-events: none; z-index: 0; }
+  .content .wm { width: 620px; left: 50%; top: 50%; transform: translate(-50%, -46%); opacity: .32; }
+  .inner { position: absolute; inset: 120px 130px 150px 130px; z-index: 1; display: flex; flex-direction: column; }
+  .kicker { font-family: var(--mono); font-weight: 700; font-size: 24px; letter-spacing: .14em; text-transform: uppercase; color: var(--rust); }
+  h2 { font-size: 66px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.05; margin-top: 10px; }
+  .lead { font-size: 28px; color: var(--ink-2); margin-top: 18px; line-height: 1.4; max-width: 1400px; }
+  .foot { position: absolute; left: 130px; right: 130px; bottom: 70px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 22px; color: var(--muted); z-index: 1; }
+  code, .mono { font-family: var(--mono); font-size: .88em; }
+  code { background: rgba(242,128,31,.12); color: var(--rust); padding: 1px 7px; border-radius: 6px; }
+
+  /* cards */
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 30px 30px 32px; }
+  .card h3 { font-size: 31px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+  .card p { font-size: 23px; line-height: 1.42; color: var(--ink-2); margin-top: 12px; }
+  .ico { width: 58px; height: 58px; border-radius: 12px; background: var(--soft); display: grid; place-items: center; margin-bottom: 20px; }
+  .ico svg { width: 32px; height: 32px; stroke: var(--rust); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pill { display: inline-block; font-size: 19px; font-weight: 600; padding: 4px 14px; border-radius: 999px; margin-top: 16px; }
+  .pill.o { background: var(--soft); color: var(--rust); }
+  .pill.g { background: #E3F3E6; color: #2E7A40; }
+  .pill.b { background: #E4ECF8; color: #2B5592; }
+  .pill.p { background: #EEE6F8; color: #6A3FA0; }
+  .grid { display: grid; gap: 26px; }
+  .stats { display: flex; gap: 0; margin-top: 46px; }
+  .stat { flex: 1; }
+  .stat b { display: block; font-size: 76px; font-weight: 800; color: var(--rust); letter-spacing: -0.02em; line-height: 1; }
+  .stat span { display: block; font-size: 23px; color: var(--ink-2); margin-top: 10px; }
+
+  /* table */
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .tbl th { text-align: left; font-family: var(--mono); font-size: 18px; letter-spacing: .1em; text-transform: uppercase; color: var(--rust); font-weight: 700; padding: 18px 24px; background: #FBF7F1; border-bottom: 1.5px solid var(--line); }
+  .tbl td { font-size: 22px; line-height: 1.35; padding: 16px 24px; border-bottom: 1.5px solid var(--line); vertical-align: top; color: var(--ink-2); }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .tbl td.k { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .tbl.tight td { padding: 12px 24px; }
+  .tbl.tight th { padding: 14px 24px; }
+  .tbl td .pill { margin-top: 0; font-size: 17px; }
+
+  /* orange dividers */
+  .slide.div { background: var(--orange); }
+  .div .wm { width: 640px; right: 40px; top: 50%; transform: translateY(-50%); opacity: .16; mix-blend-mode: multiply; filter: grayscale(1) brightness(.55); }
+  .div .inner { justify-content: center; }
+  .div .kicker { color: var(--ink); }
+  .div h1 { font-size: 92px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; margin-top: 34px; max-width: 1400px; }
+  .div .foot { color: var(--ink); opacity: .8; }
+
+  /* svg diagrams */
+  svg.dg text { font-family: var(--sans); fill: var(--ink); }
+  svg.dg .t { font-size: 24px; font-weight: 700; }
+  svg.dg .s { font-size: 18px; fill: var(--muted); font-family: var(--mono); }
+  svg.dg .m { font-size: 16px; font-family: var(--mono); fill: var(--rust); font-weight: 700; letter-spacing: .08em; }
+  svg.dg .bx { fill: #fff; stroke: #D9D1C3; stroke-width: 2; }
+  svg.dg .ac { fill: var(--soft); stroke: var(--orange); stroke-width: 2.5; }
+  svg.dg .fr { fill: rgba(255,255,255,.55); stroke: #D9D1C3; stroke-width: 2; stroke-dasharray: 8 6; }
+  svg.dg .ln { stroke: #8A8378; stroke-width: 2.5; fill: none; marker-end: url(#arr); }
+  svg.dg .lo { stroke: var(--orange); stroke-width: 3; fill: none; marker-end: url(#arro); }
+  svg.dg .dl { stroke: #8A8378; stroke-width: 2.5; fill: none; stroke-dasharray: 7 6; marker-end: url(#arr); }
+  svg.dg .halo { stroke: var(--bg); stroke-width: 12; fill: none; }
+</style>
+</head>
+<body>
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
+  <symbol id="i-hex" viewBox="0 0 24 24"><path d="M21 16V8l-9-5-9 5v8l9 5z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+</svg>
+
+<!-- ============ 01 CARÁTULA ============ -->
+<section class="slide" id="s1">
+  <img class="wm" src="../../watermark.png" alt="" style="width:760px; right:-60px; top:150px; opacity:.28;">
+  <div style="position:absolute; left:130px; right:130px; top:62px; display:flex; align-items:center; gap:40px; z-index:1;">
+    <img src="../../logo.png" alt="Escudo UNSCH" style="width:170px; height:170px;">
+    <div>
+      <div style="font-size:47px; font-weight:800; letter-spacing:-0.01em;">UNIVERSIDAD NACIONAL DE SAN CRISTÓBAL DE HUAMANGA</div>
+      <div style="font-size:27px; font-weight:600; letter-spacing:.06em; color:var(--ink-2); margin-top:10px;">FACULTAD DE INGENIERÍA DE MINAS, GEOLOGÍA Y CIVIL</div>
+      <div style="font-size:27px; font-weight:600; letter-spacing:.06em; color:var(--ink-2); margin-top:6px;">ESCUELA PROFESIONAL DE INGENIERÍA DE SISTEMAS</div>
+    </div>
+  </div>
+  <div style="position:absolute; left:130px; right:130px; top:272px; height:5px; background:var(--orange);"></div>
+
+  <div style="position:absolute; left:130px; top:390px; width:900px; z-index:1;">
+    <div class="kicker" style="color:var(--ink-2);">Curso · <span style="color:var(--ink)">Arquitectura de Software</span></div>
+    <div style="display:inline-block; margin-top:26px; background:var(--orange); color:#fff; font-family:var(--mono); font-weight:700; font-size:24px; letter-spacing:.12em; padding:10px 28px; border-radius:999px;">SPRINT 3</div>
+    <div style="display:flex; align-items:center; gap:30px; margin-top:44px;">
+      <img src="listercore.png" alt="" style="width:150px; height:150px;">
+      <div style="font-size:112px; font-weight:900; letter-spacing:-0.04em; line-height:.95;">ListerCore<br><span style="color:var(--orange);">Edu</span></div>
+    </div>
+    <div style="font-size:34px; line-height:1.35; color:var(--ink-2); margin-top:34px;">Integración y despliegue: la solución en un entorno público, con sus componentes comunicándose</div>
+  </div>
+
+  <div style="position:absolute; left:1110px; right:130px; top:420px; z-index:1;">
+    <div class="kicker">Docente</div>
+    <div style="font-size:34px; font-weight:700; margin-top:16px;">Ing. Lizbeth Jaico Quispe</div>
+    <div class="kicker" style="margin-top:70px;">Integrante</div>
+    <div style="display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid var(--line); padding:20px 0 16px; margin-top:6px; font-size:28px;">
+      <span>Ramos Lopez, Isaias</span><span class="mono" style="color:var(--ink-2)">27202506</span>
+    </div>
+  </div>
+
+  <div style="position:absolute; left:130px; bottom:84px; font-family:var(--mono); font-size:23px; letter-spacing:.2em; color:var(--muted);">AYACUCHO · PERÚ · 2026</div>
+  <div style="position:absolute; left:0; right:0; bottom:0; height:30px; display:flex;">
+    <div style="flex:7; background:var(--orange);"></div><div style="flex:3; background:var(--orange-2);"></div>
+  </div>
+</section>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8A8378"/></marker>
+    <marker id="arro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#F2801F"/></marker>
+  </defs>
+</svg>
+<style>
+  .idx { display:flex; align-items:center; gap:46px; padding:20px 0; border-bottom:2px solid var(--line); }
+  .idx:last-child { border-bottom:0; }
+  .idx b { font-family:var(--mono); font-size:50px; color:var(--orange); font-weight:700; width:90px; }
+  .idx h4 { font-size:38px; font-weight:800; letter-spacing:-0.015em; }
+  .idx p { font-size:23px; color:var(--muted); margin-top:4px; }
+  .sm.card { padding:22px 24px 24px; }
+  .sm.card h3 { font-size:26px; }
+  .sm.card p { font-size:20px; margin-top:8px; }
+  .sub { font-family:var(--mono); font-weight:700; font-size:18px; letter-spacing:.12em; text-transform:uppercase; color:var(--rust); margin-bottom:12px; }
+  .panel { background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:24px 26px; display:flex; flex-direction:column; }
+  .term { background:#1F1D1A; color:#F4F1EA; font-family:var(--mono); font-size:20px; line-height:1.6; border-radius:14px; padding:24px 28px; white-space:pre; overflow:hidden; }
+  .term .c { color:#9C958A; }
+  .term .p { color:#F6A23A; }
+  .term .ok { color:#7CCB8A; }
+  .step { display:flex; gap:18px; align-items:flex-start; }
+  .step .n { flex:none; width:44px; height:44px; border-radius:50%; background:var(--orange); color:#fff; font-family:var(--mono); font-weight:700; font-size:21px; display:grid; place-items:center; }
+  .step h4 { font-size:25px; font-weight:700; }
+  .step p { font-size:19px; color:var(--ink-2); margin-top:4px; line-height:1.4; }
+  .kv { display:flex; justify-content:space-between; align-items:baseline; padding:10px 0; border-bottom:1.5px solid var(--line); font-size:21px; }
+  .kv:last-child { border-bottom:0; }
+  .kv b { font-family:var(--mono); color:var(--rust); font-size:22px; }
+  .tbl.tight td { padding: 11px 20px; font-size:20px; }
+  .tbl.tight th { padding: 13px 20px; font-size:16px; }
+</style>
+
+<!-- ============ 02 ÍNDICE ============ -->
+<section class="slide content">
+  <img class="wm" src="../../watermark.png" alt="">
+  <div class="inner">
+    <div class="kicker">Contenido</div>
+    <h2>Índice</h2>
+    <div style="margin-top:44px; display:flex; flex-direction:column;">
+      <div class="idx"><b>01</b><div><h4>Proyecto desplegado y plataforma</h4><p>demo.listercore.es · VPS con Dokploy · Cloudflare · 6 componentes</p></div></div>
+      <div class="idx"><b>02</b><div><h4>Arquitectura implementada (C4)</h4><p>Contexto, contenedores, componentes y despliegue</p></div></div>
+      <div class="idx"><b>03</b><div><h4>Configuración, integración y despliegue</h4><p>Variables, CI en GitHub Actions, Dokploy y reproducción con Docker Compose</p></div></div>
+      <div class="idx"><b>04</b><div><h4>Integración verificada</h4><p>Flujo de punta a punta, registros de la API y defecto corregido</p></div></div>
+      <div class="idx"><b>05</b><div><h4>Demostración en vivo</h4><p>El sistema desplegado, funcionando</p></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>UNSCH · Arquitectura de Software · ListerCore Edu</span><span>02</span></div>
+</section>
+
+<!-- ============ 03 DESPLIEGUE ============ -->
+<section class="slide content">
+  <img class="wm" src="../../watermark.png" alt="">
+  <div class="inner">
+    <div class="kicker">01 · Proyecto desplegado</div>
+    <h2>En línea en <span style="color:var(--orange)">demo.listercore.es</span></h2>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr); margin-top:44px;">
+      <div class="card"><div class="ico"><svg><use href="#i-box"/></svg></div><h3>VPS Linux</h3><p>Contabo / Hostinger. Una sola máquina con Docker, como pide el monolito modular.</p><span class="pill o">Servidor</span></div>
+      <div class="card"><div class="ico"><svg><use href="#i-layers"/></svg></div><h3>Dokploy</h3><p>Construye las imágenes desde GitHub, guarda las variables y reinicia los contenedores. Traefik enruta los dominios.</p><span class="pill b">Orquestación</span></div>
+      <div class="card"><div class="ico"><svg><use href="#i-globe"/></svg></div><h3>Cloudflare</h3><p>DNS de listercore.es, HTTPS con HTTP/3 y la IP del servidor oculta.</p><span class="pill p">Borde</span></div>
+      <div class="card"><div class="ico"><svg><use href="#i-activity"/></svg></div><h3>GitHub Actions</h3><p>Formato, análisis, pruebas unitarias y 57 pruebas Jest antes de llegar a producción.</p><span class="pill g">CI</span></div>
+    </div>
+    <table class="tbl tight" style="margin-top:34px;">
+      <tr><th>Componente</th><th>Imagen</th><th>Dominio</th><th>Estado (4-dic)</th></tr>
+      <tr><td class="k">lt-edu-app</td><td>Next.js 16 · Node 24</td><td><code>demo.listercore.es</code></td><td><span class="pill g">200</span></td></tr>
+      <tr><td class="k">lt-edu-api</td><td>Go 1.26 · Alpine</td><td>— solo red interna (gRPC :9090 · HTTP :8080)</td><td><span class="pill g">healthy</span></td></tr>
+      <tr><td class="k">PostgreSQL 18 · Redis 8</td><td>oficiales, con volumen</td><td>— solo red interna</td><td><span class="pill g">healthy</span></td></tr>
+      <tr><td class="k">MinIO · LiveKit</td><td>almacenamiento · video</td><td><code>storage.</code> · <code>livekit.listercore.es</code></td><td><span class="pill g">200</span></td></tr>
+    </table>
+  </div>
+  <div class="foot"><span>UNSCH · Arquitectura de Software · ListerCore Edu</span><span>03</span></div>
+</section>
+
+<!-- ============ 04 C4 CONTENEDORES ============ -->
+<section class="slide content">
+  <img class="wm" src="../../watermark.png" alt="">
+  <div class="inner">
+    <div class="kicker">02 · Arquitectura C4 · Nivel 2: contenedores</div>
+    <h2>Solo la app tiene HTML público; la API, nunca</h2>
+    <svg class="dg" viewBox="0 0 1660 640" style="margin-top:30px; width:100%;">
+      <rect class="bx" x="20" y="250" width="230" height="120" rx="14"/><text class="t" x="135" y="300" text-anchor="middle">Usuarios</text><text class="s" x="135" y="332" text-anchor="middle">[Persona] navegador</text>
+      <rect class="fr" x="300" y="20" width="1340" height="600" rx="18"/><text class="m" x="330" y="56">LISTERCORE EDU · VPS CON DOKPLOY</text>
+      <rect class="ac" x="350" y="240" width="300" height="140" rx="14"/><text class="t" x="500" y="290" text-anchor="middle">lt-edu-app</text><text class="s" x="500" y="322" text-anchor="middle">[Next.js 16] BFF</text><text class="s" x="500" y="348" text-anchor="middle">cookie httpOnly</text>
+      <rect class="ac" x="780" y="240" width="300" height="140" rx="14"/><text class="t" x="930" y="290" text-anchor="middle">lt-edu-api</text><text class="s" x="930" y="322" text-anchor="middle">[Go] monolito modular</text><text class="s" x="930" y="348" text-anchor="middle">hexagonal</text>
+      <rect class="bx" x="1220" y="80" width="380" height="96" rx="14"/><text class="t" x="1410" y="122" text-anchor="middle">PostgreSQL 18</text><text class="s" x="1410" y="152" text-anchor="middle">datos · institution_id</text>
+      <rect class="bx" x="1220" y="200" width="380" height="96" rx="14"/><text class="t" x="1410" y="242" text-anchor="middle">Redis 8</text><text class="s" x="1410" y="272" text-anchor="middle">eventos en vivo</text>
+      <rect class="bx" x="1220" y="320" width="380" height="96" rx="14"/><text class="t" x="1410" y="362" text-anchor="middle">MinIO</text><text class="s" x="1410" y="392" text-anchor="middle">adjuntos y PDF</text>
+      <rect class="bx" x="1220" y="440" width="380" height="96" rx="14"/><text class="t" x="1410" y="482" text-anchor="middle">LiveKit</text><text class="s" x="1410" y="512" text-anchor="middle">video WebRTC</text>
+      <path class="lo" d="M250 310 L344 310"/><text class="s" x="297" y="296" text-anchor="middle">HTTPS</text>
+      <path class="lo" d="M650 290 L774 290"/><text class="s" x="712" y="276" text-anchor="middle">gRPC</text>
+      <path class="ln" d="M650 340 L774 340"/><text class="s" x="712" y="372" text-anchor="middle">HTTP</text>
+      <path class="ln" d="M1080 270 L1214 128"/><path class="ln" d="M1080 295 L1214 248"/><path class="ln" d="M1080 330 L1214 368"/><path class="dl" d="M1080 360 L1214 476"/>
+      <path class="dl" d="M135 370 L135 570 L1160 570 L1214 520"/><text class="s" x="650" y="602" text-anchor="middle">video directo del navegador a LiveKit · WebRTC/UDP</text>
+    </svg>
+  </div>
+  <div class="foot"><span>UNSCH · Arquitectura de Software · ListerCore Edu</span><span>04</span></div>
+</section>
+
+<!-- ============ 05 CI/CD ============ -->
+<section class="slide content">
+  <img class="wm" src="../../watermark.png" alt="">
+  <div class="inner">
+    <div class="kicker">03 · Integración y despliegue</div>
+    <h2>Del <span class="mono" style="font-size:.8em">git push</span> a producción</h2>
+    <div style="display:flex; gap:18px; margin-top:46px; align-items:stretch;">
+      <div class="panel" style="flex:1"><div class="step"><div class="n">1</div><div><h4>Push / PR</h4><p>GitHub · ListerCore/lt-edu-api y lt-edu-app</p></div></div></div>
+      <div class="panel" style="flex:1"><div class="step"><div class="n">2</div><div><h4>CI</h4><p>gofmt · go vet · go test · 57 Jest contra Postgres y Redis</p></div></div></div>
+      <div class="panel" style="flex:1"><div class="step"><div class="n">3</div><div><h4>Build</h4><p>Dokploy clona <code>main</code> y construye el Dockerfile</p></div></div></div>
+      <div class="panel" style="flex:1"><div class="step"><div class="n">4</div><div><h4>Migrar</h4><p><code>entrypoint.sh</code>: migrate up + seed, idempotentes</p></div></div></div>
+      <div class="panel" style="flex:1"><div class="step"><div class="n">5</div><div><h4>Publicar</h4><p>Healthcheck en verde → Traefik envía el tráfico</p></div></div></div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:26px; margin-top:34px;">
+      <div>
+        <div class="sub">Reproducir todo sin Dokploy</div>
+        <div class="term"><span class="c"># sprint-3/despliegue</span>
+<span class="p">$</span> cp .env.example .env
+<span class="p">$</span> docker compose up -d --build
+<span class="p">$</span> docker compose ps
+app    Up            <span class="ok">0.0.0.0:8090->3000</span>
+api    Up (healthy)  8080, 9090  <span class="c">← interna</span>
+db     Up (healthy)  5432        <span class="c">← interna</span>
+redis  Up (healthy)  6379        <span class="c">← interna</span>
+minio  Up (healthy)  9000        <span class="c">← interna</span></div>
+      </div>
+      <div>
+        <div class="sub">Configuración</div>
+        <div class="panel">
+          <div class="kv"><span>Variables <code>APP__*</code> en Dokploy</span><b>sin secretos en Git</b></div>
+          <div class="kv"><span>Integración opcional ausente</span><b>se apaga, no cae</b></div>
+          <div class="kv"><span><code>NEXT_PUBLIC_*</code>, <code>APP__SITE_URL</code></span><b>build args</b></div>
+          <div class="kv"><span>Respaldo diario <code>backup.sh</code></span><b>pg_dump · 30 días</b></div>
+          <div class="kv"><span>Revertir</span><b>Rollback en Dokploy</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>UNSCH · Arquitectura de Software · ListerCore Edu</span><span>05</span></div>
+</section>
+
+<!-- ============ 06 INTEGRACIÓN ============ -->
+<section class="slide content">
+  <img class="wm" src="../../watermark.png" alt="">
+  <div class="inner">
+    <div class="kicker">04 · Integración verificada</div>
+    <h2>Un flujo que cruza todos los contenedores</h2>
+    <div style="display:grid; grid-template-columns:1.05fr 1fr; gap:30px; margin-top:36px;">
+      <div>
+        <div class="sub">Registro de lt-edu-api al abrir Asistencia</div>
+        <div class="term" style="font-size:18px;"><span class="c">tipo  operación                         resultado</span>
+http  GET /api/v1/auth/me                 <span class="ok">200</span>  1,4 ms
+grpc  AcademicService/GetManagement       <span class="ok">OK</span>   3,4 ms
+grpc  AnnouncementService/List…           <span class="ok">OK</span>   1,7 ms
+http  GET /api/v1/live  <span class="c">(WebSocket)</span>      <span class="ok">101</span>
+grpc  AttendanceService/GetOverview       <span class="ok">OK</span>  24,5 ms
+grpc  AttendanceService/MyAttendance      <span class="ok">OK</span>   5,7 ms
+<span class="c">GET /api/v1/health?db=true&redis=true</span>
+{"status":"<span class="ok">ok</span>","db":"<span class="ok">ok</span>","redis":"<span class="ok">ok</span>"}</div>
+        <div class="card sm" style="margin-top:22px;"><h3>Defecto hallado al integrar</h3><p>La imagen de producción no arrancaba con <code>APP__DB__MAX_CONNS</code>: el migrador enviaba <code>pool_max_conns</code> a PostgreSQL. Se corrigió en <code>migrator.go</code> con su prueba unitaria.</p></div>
+      </div>
+      <div class="panel" style="padding:14px;"><img src="local-asistencia.png" alt="Asistencia del día" style="width:100%; border-radius:10px;"><p style="font-size:19px; color:var(--muted); margin-top:12px;">Navegador → lt-edu-app → gRPC → lt-edu-api → PostgreSQL: 599 estudiantes de <code>demo-ebr</code>, por sección.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>UNSCH · Arquitectura de Software · ListerCore Edu</span><span>06</span></div>
+</section>
+
+<!-- ============ 07 DEMO ============ -->
+<section class="slide div">
+  <img class="wm" src="../../watermark.png" alt="">
+  <div class="inner">
+    <div class="kicker">05 · Demostración en vivo</div>
+    <h1>demo.listercore.es</h1>
+    <div style="font-size:34px; line-height:1.5; margin-top:36px; max-width:1300px;">Sitio público → panel protegido → asistencia del día → marcar a un estudiante y verlo actualizarse en otra pestaña → contenedores en Dokploy → repositorios en GitHub</div>
+  </div>
+  <div class="foot"><span>UNSCH · Arquitectura de Software · ListerCore Edu</span><span>07</span></div>
+</section>
+
+<!-- ============ 08 CONCLUSIONES ============ -->
+<section class="slide content">
+  <img class="wm" src="../../watermark.png" alt="">
+  <div class="inner">
+    <div class="kicker">Conclusiones</div>
+    <h2>Lo que demuestra el despliegue</h2>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr); margin-top:40px;">
+      <div class="card"><div class="ico"><svg><use href="#i-globe"/></svg></div><h3>Desplegado y operativo</h3><p>El sistema completo atiende en una URL pública con HTTPS.</p></div>
+      <div class="card"><div class="ico"><svg><use href="#i-lock"/></svg></div><h3>La frontera del BFF se cumple</h3><p>La API, la base y Redis no tienen dominio ni puerto público: solo la red interna.</p></div>
+      <div class="card"><div class="ico"><svg><use href="#i-hex"/></svg></div><h3>La arquitectura se ve en producción</h3><p>Los contenedores C4 son los contenedores Docker: un monolito modular, una base.</p></div>
+      <div class="card"><div class="ico"><svg><use href="#i-activity"/></svg></div><h3>Integración automática</h3><p>Cada cambio pasa por CI; Dokploy construye, migra y publica solo si la salud está en verde.</p></div>
+      <div class="card"><div class="ico"><svg><use href="#i-shield"/></svg></div><h3>Integrar encontró un defecto</h3><p>Un error que solo aparecía con la imagen de producción quedó corregido y con prueba.</p></div>
+      <div class="card"><div class="ico"><svg><use href="#i-out"/></svg></div><h3>Reproducible</h3><p>Cualquiera levanta la misma topología con <code>docker compose up -d --build</code>.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>UNSCH · Arquitectura de Software · ListerCore Edu</span><span>08</span></div>
+</section>
+
+<!-- ============ 09 GRACIAS ============ -->
+<section class="slide div">
+  <img class="wm" src="../../watermark.png" alt="">
+  <div class="inner" style="justify-content:flex-start; top:150px;">
+    <div style="font-size:170px; font-weight:800; letter-spacing:-0.04em; line-height:1;">Gracias</div>
+    <div style="font-size:52px; font-weight:700; margin-top:30px;">¿Preguntas?</div>
+    <div style="margin-top:auto;">
+      <div class="kicker">Fuentes</div>
+      <p style="font-size:25px; line-height:1.5; margin-top:14px; max-width:1500px;">Documentación del Sprint 3 de ListerCore Edu (despliegue, C4, configuración, integración y verificación) · <span class="mono">github.com/ListerCore/lt-edu-api</span>, <span class="mono">github.com/ListerCore/lt-edu-app</span> y <span class="mono">sprint-3/despliegue/compose.yml</span></p>
+    </div>
+  </div>
+  <div class="foot"><span>UNSCH · Arquitectura de Software · ListerCore Edu</span><span>09</span></div>
+</section>
+
+</body>
+</html>

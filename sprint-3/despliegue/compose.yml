@@ -1,0 +1,124 @@
+# ListerCore Edu · todo el sistema con un solo comando (Sprint 3)
+#
+# Reproduce en cualquier máquina con Docker la misma topología que corre en Dokploy:
+# solo lt-edu-app publica un puerto; la API, la base, Redis y MinIO quedan en la red interna.
+#
+#   cp .env.example .env        # y cambiar las contraseñas
+#   docker compose up -d --build
+#   open http://localhost:${APP_PORT:-8090}
+#
+# Las rutas a los repositorios se configuran con API_SRC y APP_SRC (por defecto, carpetas hermanas de arq-soft).
+
+name: lt-edu
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-ltedu}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?define DB_PASSWORD en .env}
+      POSTGRES_DB: ${DB_NAME:-ltedu_db}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=es-PE --locale=C.UTF-8"
+      TZ: America/Lima
+      PGTZ: America/Lima
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ltedu} -d ${DB_NAME:-ltedu_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?define REDIS_PASSWORD en .env}"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      TZ: America/Lima
+
+  # MinIO AIStor (el mismo almacenamiento que en producción). Sin licencia arranca en modo sin conexión y rechaza
+  # las operaciones S3: la plataforma funciona igual, solo los avisos no pueden llevar adjuntos (la API lo avisa en el log)
+  minio:
+    image: ${STORAGE_IMAGE:-quay.io/minio/aistor/minio:latest}
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:?define STORAGE_ACCESS_KEY en .env}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:?define STORAGE_SECRET_KEY en .env}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ${API_SRC:-../../../lt-edu-api}
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    environment:
+      APP__ENV: production
+      APP__LOG__LEVEL: info
+      APP__HOST__PORT: "8080"
+      APP__GRPC__PORT: "9090"
+      APP__DB__HOST: db
+      APP__DB__PORT: "5432"
+      APP__DB__USER: ${DB_USER:-ltedu}
+      APP__DB__PASSWORD: ${DB_PASSWORD}
+      APP__DB__NAME: ${DB_NAME:-ltedu_db}
+      APP__DB__MAX_CONNS: "20"
+      APP__REDIS__HOST: redis
+      APP__REDIS__PORT: "6379"
+      APP__REDIS__PASSWORD: ${REDIS_PASSWORD}
+      APP__STORAGE__ENDPOINT: minio:9000
+      APP__STORAGE__ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      APP__STORAGE__SECRET_KEY: ${STORAGE_SECRET_KEY}
+      APP__STORAGE__BUCKET: lt-edu
+      APP__SITE__URL: ${SITE_URL:-http://localhost:8090}
+      APP__WS__ORIGINS: ${SITE_URL:-http://localhost:8090}
+      APP__SECRETS__KEY: ${SECRETS_KEY:-}
+      APP__ADMIN__EMAIL: ${ADMIN_EMAIL:-}
+      APP__ADMIN__PASSWORD: ${ADMIN_PASSWORD:-}
+      # Sin LiveKit las clases en vivo usan solo Google Meet (EQ-04: el resto de módulos sigue igual)
+      APP__LIVEKIT__URL: ${LIVEKIT_URL:-}
+      APP__LIVEKIT__API_KEY: ${LIVEKIT_API_KEY:-}
+      APP__LIVEKIT__API_SECRET: ${LIVEKIT_API_SECRET:-}
+    # Sin puertos publicados: solo lt-edu-app la alcanza por la red interna (ADR-003)
+
+  app:
+    build:
+      context: ${APP_SRC:-../../../lt-edu-app}
+      args:
+        APP__SITE_URL: ${SITE_URL:-http://localhost:8090}
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      APP__NODE_ENV: production
+      APP__HOST: 0.0.0.0
+      APP__PORT: "3000"
+      APP__SITE_URL: ${SITE_URL:-http://localhost:8090}
+      APP__SITE__INSTITUTION: ${SITE_INSTITUTION:-demo-ebr}
+      APP__API__URL: http://api:8080
+      APP__API__GRPC_ADDR: api:9090
+    ports:
+      - "${APP_PORT:-8090}:3000"
+
+volumes:
+  db_data:
+  redis_data:
+  minio_data:
